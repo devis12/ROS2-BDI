@@ -92,11 +92,11 @@ void PlanDirector::init()
     agent_id_ = this->get_parameter(PARAM_AGENT_ID).as_string();
 
     // initializing executor client for psys2
-    executor_client_ = std::make_shared<plansys2::ExecutorClient>();
+    executor_client_ = std::make_shared<plansys2::ExecutorClient>(shared_from_this());
     // initializing domain expert client for psys2
-    domain_expert_client_ = std::make_shared<plansys2::DomainExpertClient>();
+    domain_expert_client_ = std::make_shared<plansys2::DomainExpertClient>(shared_from_this());
     // initializing problem expert client for psys2
-    problem_expert_client_ = std::make_shared<plansys2::ProblemExpertClient>();
+    problem_expert_client_ = std::make_shared<plansys2::ProblemExpertClient>(shared_from_this());
 
     rclcpp::QoS qos_reliable = rclcpp::QoS(10);
     qos_reliable.reliable();
@@ -443,9 +443,12 @@ void PlanDirector::handlePlanRequest(const BDIPlanExecution::Request::SharedPtr 
             done = executingNoPlan();
         }
     }
-    else if(request->request == request->EARLY_ABORT && state_ == EXECUTING)// plan requested to be aborted it's in execution
+    else if(request->request == request->EARLY_ABORT && state_ == EXECUTING)
     {
-        done = executor_client_->early_arrest_request(request->plan.psys2_plan);
+        // TODO: Add early-abort support when upstream PlanSys2 offers equivalent semantics.
+        RCLCPP_WARN(
+            this->get_logger(),
+            "Early-abort requests are unsupported with upstream PlanSys2; the running plan was not changed");
     }
     else if(request->request == request->EXECUTE && state_ == READY)//no plan currently in exec
     {
@@ -644,13 +647,15 @@ BDIPlanExecutionInfo PlanDirector::getPlanExecutionInfo(const ExecutorClient::Ex
 int16_t PlanDirector::getPlanExecutionStatus()
 {
     int16_t result = BDIPlanExecutionInfo().RUNNING;
-    if (!executor_client_->execute_and_check_plan() && executor_client_->getResult()) //plan stopped
-    {      
-        if(executor_client_->getResult().value().success)//successful  run
-            result = BDIPlanExecutionInfo().SUCCESSFUL;
-        
-        else //plan aborted
-            result = BDIPlanExecutionInfo().ABORT;
+    if (!executor_client_->execute_and_check_plan()) {
+        const auto execution_result = executor_client_->getResult();
+        if (execution_result) {
+            if (execution_result->result == ExecutorClient::ExecutePlan::Result::SUCCESS) {
+                result = BDIPlanExecutionInfo().SUCCESSFUL;
+            } else {
+                result = BDIPlanExecutionInfo().ABORT;
+            }
+        }
     }   
     return result;
 }

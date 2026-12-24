@@ -98,12 +98,12 @@ void Scheduler::init()
     agent_id_ = this->get_parameter(PARAM_AGENT_ID).as_string();
 
     // initializing domain expert
-    domain_expert_ = std::make_shared<plansys2::DomainExpertClient>();
+    domain_expert_ = std::make_shared<plansys2::DomainExpertClient>(shared_from_this());
     // initializing problem expert
-    problem_expert_ = std::make_shared<plansys2::ProblemExpertClient>();
+    problem_expert_ = std::make_shared<plansys2::ProblemExpertClient>(shared_from_this());
 
     // initializing planner client
-    planner_client_ = std::make_shared<plansys2::PlannerClient>();
+    planner_client_ = std::make_shared<plansys2::PlannerClient>(shared_from_this());
 
     // Declare empty desire set
     desire_set_ = set<ManagedDesire>();

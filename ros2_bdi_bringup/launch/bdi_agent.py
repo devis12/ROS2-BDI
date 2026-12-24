@@ -31,7 +31,7 @@ from bdi_agent_core import *
             ** "init_bset": string file path to YAML file to init the belief set of the agent
             ** "init_dset": string file path to YAML file to init the desire set of the agent
 
-            ** "planning_mode": {"offline", "online"}, default: "offline"
+            ** "planning_mode": "offline" (the only supported mode), default: "offline"
             
             ** "belief_ck": string array of agent groups accepts beliefs CHECK request from
             ** "belief_w": string array of agent groups accepts beliefs WRITE request from
@@ -57,12 +57,6 @@ from bdi_agent_core import *
             ** "reschedule_policy": string in {"NO_PREEMPT", "PREEMPT"}, otherwise "NO_PREEMPT"
                                     to specify the reschedule policy
 
-
-            ** "search_interval": if planning_mode=="online", it is possible to specify the interval search (in ms, min 100, default 500)
-                                    which corresponds to the lapse of time in which JavaFF needs to provide an update about its plan search
-
-            ** "min_commit_steps": if planning_mode=="online", it is possible to specify the min number of sequentially committed steps when an action is running
-            (e.g. if b starts running and in the plan we have b->(c||e)->d, with 1 (default) we commit till the starts of (c||d), with 2 commit till the start of d)
 
             ** "debug_log_active": array containing the nodes of which you want to activate the debug log
 '''
@@ -108,24 +102,11 @@ def AgentLaunchDescription(
     '''
         PLANNING MODE
     '''
-    planning_mode = 'offline'
-    if PLANNING_MODE_PARAM in init_params:
-        planning_mode = init_params[PLANNING_MODE_PARAM] if init_params[PLANNING_MODE_PARAM] in ['offline', 'online'] else 'offline'
-
-    if planning_mode == 'online': # psys2 won't start its planner (by launch args passed)
-        debug_javaff = (DEBUG_ACTIVE_NODES_PARAM in init_params) and ('javaff' in init_params[DEBUG_ACTIVE_NODES_PARAM])
-        min_commit_steps_javaff = init_params[MIN_COMMIT_STEPS_PARAM] if (MIN_COMMIT_STEPS_PARAM in init_params) and isinstance(init_params[MIN_COMMIT_STEPS_PARAM], int) else 1
-        javaff_nodes = Node(
-            package='javaff',
-            executable='javaff_nodes',
-            name='javaff_nodes',
-            arguments=('!!!{}={}!!!@@@{}={}@@@???'+ init_params[PDDL_FILE_PARAM] + '???').format(DEBUG_PARAM, debug_javaff, MIN_COMMIT_STEPS_PARAM, min_commit_steps_javaff),
-            namespace=namespace,
-            output='screen',
-            parameters= []
-        )
-        
-        ld.add_action(javaff_nodes)
+    planning_mode = init_params.get(PLANNING_MODE_PARAM, 'offline')
+    if planning_mode != 'offline':
+        # TODO: Re-enable online mode after porting its planner integration to upstream PlanSys2.
+        raise ValueError(
+            "Only offline planning is supported with upstream PlanSys2 on ROS 2 Lyrical")
         
     '''
         [*] PLANSYS2 Bringup

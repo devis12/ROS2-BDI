@@ -93,10 +93,10 @@ rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
   BDIActionExecutor::on_activate(const rclcpp_lifecycle::State & previous_state)
   {
     //problem expert client to communicate with problem expert node of plansys2
-    problem_expert_ = std::make_shared<ProblemExpertClient>();
+    problem_expert_ = std::make_shared<ProblemExpertClient>(shared_from_this());
 
     //executor client to communicate with executor node of plansys2
-    executor_client_ = std::make_shared<ExecutorClient>();
+    executor_client_ = std::make_shared<ExecutorClient>(shared_from_this());
 
     progress_ = 0.0f;
     if(this->get_parameter(PARAM_DEBUG).as_bool())

@@ -48,7 +48,7 @@ bool EventListener::init()
 
 
     // initializing domain expert
-    domain_expert_ = std::make_shared<plansys2::DomainExpertClient>();
+    domain_expert_ = std::make_shared<plansys2::DomainExpertClient>(shared_from_this());
 
     // init rules set
     reactive_rules_ = init_reactive_rules();

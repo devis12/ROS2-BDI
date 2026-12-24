@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.5)
 project(ros2_bdi_core)
 
-# Default to C++17
-set(CMAKE_CXX_STANDARD 17)
+# Default to C++20
+set(CMAKE_CXX_STANDARD 20)
 
 # find dependencies
 find_package(ament_cmake REQUIRED) 
@@ -105,6 +105,7 @@ target_link_libraries(scheduler_offline
     ${PROJECT_NAME}
 )
 
+# TODO: Re-enable after porting the online planner to upstream PlanSys2's Lyrical API.
 # add_executable(scheduler_online src/scheduler_online.cpp)
 # ament_target_dependencies(scheduler_online 
 #   ${common_dependencies} 

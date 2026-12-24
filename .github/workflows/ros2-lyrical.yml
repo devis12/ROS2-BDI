@@ -1,0 +1,23 @@
+name: ROS 2 Lyrical
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CI image
+        run: docker build --pull --tag ros2-bdi-lyrical-ci .
+      - name: Build and test workspace
+        run: >-
+          docker run --rm
+          --volume "$GITHUB_WORKSPACE:/repo:ro"
+          ros2-bdi-lyrical-ci
+          bash /repo/ci/build_and_test.sh

@@ -74,10 +74,10 @@ void BeliefManager::init()
     agent_id_ = this->get_parameter(PARAM_AGENT_ID).as_string();
 
     //domain expert client to communicate with domain expert node of plansys2
-    domain_expert_ = std::make_shared<DomainExpertClient>();
+    domain_expert_ = std::make_shared<DomainExpertClient>(shared_from_this());
 
     //problem expert client to communicate with problem expert node of plansys2
-    problem_expert_ = std::make_shared<ProblemExpertClient>();
+    problem_expert_ = std::make_shared<ProblemExpertClient>(shared_from_this());
 
     // last pddl problem known at the moment init (just empty string)
     last_pddl_problem_ = "";
