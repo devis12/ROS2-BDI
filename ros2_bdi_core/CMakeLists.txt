@@ -20,7 +20,7 @@ find_package(ros2_bdi_utils REQUIRED)
 find_package(ros2_bdi_interfaces REQUIRED)
 # find_package(javaff_interfaces REQUIRED)
 
-find_library(yaml-cpp REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 include_directories(include)
 
@@ -52,7 +52,7 @@ ament_auto_depend_on_packages(${PROJECT_NAME} PACKAGES lifecycle_msgs
   # javaff_interfaces
 )
 target_link_libraries(${PROJECT_NAME}
-  yaml-cpp
+  yaml-cpp::yaml-cpp
 )
 
 install(DIRECTORY include/
@@ -80,7 +80,7 @@ target_link_libraries(plansys_monitor
 
 add_executable(belief_manager src/belief_manager.cpp)
 target_link_libraries(belief_manager
-  yaml-cpp
+  yaml-cpp::yaml-cpp
 )
 ament_auto_depend_on_packages(belief_manager PACKAGES ${common_dependencies}
   plansys2_msgs
@@ -137,7 +137,7 @@ target_link_libraries(ma_request_handler
 
 add_executable(event_listener src/event_listener.cpp)
 target_link_libraries(event_listener
-  yaml-cpp
+  yaml-cpp::yaml-cpp
 )
 ament_auto_depend_on_packages(event_listener PACKAGES ${common_dependencies}
   plansys2_domain_expert

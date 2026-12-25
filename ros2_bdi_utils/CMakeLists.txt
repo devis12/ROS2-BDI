@@ -13,6 +13,7 @@ find_package(plansys2_planner REQUIRED)
 find_package(plansys2_problem_expert REQUIRED)
 find_package(plansys2_domain_expert REQUIRED)
 find_package(ros2_bdi_interfaces REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 include_directories(include)
 
@@ -42,7 +43,7 @@ install(DIRECTORY include/
 )
 
 target_link_libraries(${PROJECT_NAME}
-  yaml-cpp
+  yaml-cpp::yaml-cpp
   sqlite3
 )
 
