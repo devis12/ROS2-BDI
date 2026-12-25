@@ -11,3 +11,4 @@ Desire                      target
 plansys2_msgs/Plan          psys2_plan
 ConditionsDNF               precondition
 ConditionsDNF               context
+int16                       plan_index
