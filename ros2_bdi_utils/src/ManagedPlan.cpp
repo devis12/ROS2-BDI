@@ -109,7 +109,6 @@ ManagedPlan::ManagedPlan(const int16_t& plan_index, const ManagedDesire& finalDe
 Plan ManagedPlan::toPsys2Plan() const
 {
     Plan p = Plan();
-    p.plan_index = planqueue_index_;
     p.items =  vector<PlanItem>();
     for(BDIActionExecutionInfo bdi_ai : actions_exec_info_)
     {
@@ -117,7 +116,6 @@ Plan ManagedPlan::toPsys2Plan() const
         pi.time = bdi_ai.planned_start;
         pi.duration = bdi_ai.duration;
         pi.action = ManagedPlan::computeActionFullName(bdi_ai);
-        pi.committed = true;
         p.items.push_back(pi);
     }
     return p;
@@ -130,6 +128,7 @@ BDIPlan ManagedPlan::toPlan() const
     p.psys2_plan = toPsys2Plan();
     p.precondition = precondition_.toConditionsDNF();
     p.context = context_.toConditionsDNF();
+    p.plan_index = planqueue_index_;
 
     return p;
 }

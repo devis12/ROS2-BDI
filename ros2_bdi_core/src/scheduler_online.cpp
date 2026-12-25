@@ -500,63 +500,13 @@ void SchedulerOnline::updatedCommittedStatus(const javaff_interfaces::msg::Commi
 */
 void SchedulerOnline::processIncrementalSearchResult(const javaff_interfaces::msg::SearchResult::SharedPtr msg)
 {
-    int i = 0;
-    // store incremental partial plans 
-    // as soon as you have the first, trigger plan execution
-    int highestPPlanId = (waitingPlansBack().has_value())? waitingPlansBack().value().getPlanQueueIndex() : executing_pplan_index_;
-    while(i<msg->plans.size() && msg->plans[i].plan.plan_index <= highestPPlanId){i++;}//go over all the search result till you reach the new ones
-    //TODO check for plan exec and waiting queue inconsistencies, if detected, take action
-
-    if(noPlanExecuting() && msg->plans[i].plan.items.size() > 0)
-    {  
-        launchFirstPPlanExecution(msg->plans[i]); 
-    }else if(msg->plans[i].plan.items.size() > 0){
-        for(; i<msg->plans.size(); i++)//avoid considering first pplan which is demanded for execution in the if branch above
-        {
-            highestPPlanId = (waitingPlansBack().has_value())? waitingPlansBack().value().getPlanQueueIndex() : executing_pplan_index_;
-            //to be enqueued must be higher than last waiting plan in queue or if queue is empty must be higher than the one currently in execution
-            if(msg->plans[i].plan.plan_index > highestPPlanId)//should be enqueued
-            {
-                ManagedPlan computedMPP = ManagedPlan{msg->plans[i].plan.plan_index, fulfilling_desire_, ManagedDesire{msg->plans[i].target}, msg->plans[i].plan.items, ManagedConditionsDNF{msg->plans[i].target.precondition}, fulfilling_desire_.getContext()};
-                storeEnqueuePlan(computedMPP);
-            }
-        }
-        
-    }
+    // TODO: Restore online plan queueing when the upstream PlanSys2 plan index API is available.
 }
 
 bool SchedulerOnline::launchFirstPPlanExecution(const PartialPlan& firstpplan)
 {
-    // insert subplan precondition as received by planner, desire precondition checked in scheduling
-    ManagedPlan firstPPlanToExec = ManagedPlan{
-        firstpplan.plan.plan_index, 
-        fulfilling_desire_, 
-        ManagedDesire{firstpplan.target}, firstpplan.plan.items, 
-        ManagedConditionsDNF{firstpplan.target.precondition}, fulfilling_desire_.getContext()};
-    //launch plan execution
-    if(firstPPlanToExec.getActionsExecInfo().size() > 0)
-    {   
-        storePlan(firstPPlanToExec);
-        bool triggered = tryTriggerPlanExecution(firstPPlanToExec);
-        if(this->get_parameter(PARAM_DEBUG).as_bool())
-        {
-            if(triggered) RCLCPP_INFO(this->get_logger(), "Triggered new plan execution success");
-            else RCLCPP_INFO(this->get_logger(), "Triggered new plan execution failed");
-        }
-
-        if(!triggered)// just reschedule from scratch
-        {
-            abortedPlanHandler();
-            forcedReschedule();
-            return false;
-        }
-        else
-            executing_pplan_index_ = firstPPlanToExec.getPlanQueueIndex();
-    }
-    else
-        return false;
-
-    return true;
+    // TODO: Restore online plan execution when upstream PlanSys2 supports indexed queued plans.
+    return false;
 }
 
 /*
@@ -564,80 +514,8 @@ bool SchedulerOnline::launchFirstPPlanExecution(const PartialPlan& firstpplan)
 */
 bool SchedulerOnline::processSearchResultWithNewBaseline(const javaff_interfaces::msg::SearchResult::SharedPtr msg)
 {
-    // processSearchResultWithNewBaseline
-    //      check if still feasible wrt. search_baseline and request early abort.
-    //      If early abort success -> replace waiting_plan with new search result
-
-    Plan psys2_current_plan = current_plan_.toPsys2Plan();
-
-    if(psys2_current_plan.items.size() > 0 && psys2_current_plan.items.size() != msg->search_baseline.committed_actions.size())
-    {
-        return false; // plans do not match: cannot be handled
-    }
-    
-    // std::cout << "SchedulerOnline::processSearchResultWithNewBaseline\npindex: " << std::to_string(msg->search_baseline.executing_plan_index) << std::flush << std::endl;
-    // for(int i=0; i<msg->search_baseline.committed_actions.size(); i++)
-    // {
-    //     std::cout <<  "- " << msg->search_baseline.committed_actions[i].committed_action << ":" << 
-    //         std::to_string(static_cast<int>(msg->search_baseline.committed_actions[i].planned_start_time*1000)) <<
-    //         "\t" << std::to_string(msg->search_baseline.committed_actions[i].committed) << std::flush << std::endl;
-    // }
-    
-    int committed_counter = 0;
-    for(int i=0; i<psys2_current_plan.items.size(); i++)
-    {
-        psys2_current_plan.items[i].committed = msg->search_baseline.committed_actions[i].committed;
-        if(psys2_current_plan.items[i].committed)
-            committed_counter++;
-    }
-
-    bool successful_update = false;// it was possible to process successfully the search result with new baseline (i.e. not too late)
-
-    bool early_abort_request_success = false;
-    if(committed_counter < psys2_current_plan.items.size())
-    {
-        //in this case it make sense to do an early abort request
-        BDIPlan early_abort_bdiplan = BDIPlan{};
-        early_abort_bdiplan.target = current_plan_.getPlanTarget().toDesire();
-        early_abort_bdiplan.precondition = current_plan_.getPrecondition().toConditionsDNF();
-        early_abort_bdiplan.psys2_plan = psys2_current_plan;
-        early_abort_bdiplan.context = current_plan_.getContext().toConditionsDNF();
-        early_abort_request_success = plan_exec_srv_client_->earlyArrestRequest(early_abort_bdiplan);
-        if(this->get_parameter(PARAM_DEBUG).as_bool())
-            if(early_abort_request_success) RCLCPP_INFO(this->get_logger(), "Early arrest request: ACCEPTED");
-            else RCLCPP_INFO(this->get_logger(), "Early arrest request: TOO LATE!");
-    }
-
-    if(committed_counter == psys2_current_plan.items.size() || early_abort_request_success)
-    {
-        successful_update = true;
-        int i = msg->base_plan_index;
-
-        if(noPlanExecuting() && msg->plans[i].plan.items.size() > 0)
-        {  
-            successful_update = launchFirstPPlanExecution(msg->plans[i]); 
-            i++;
-        }
-
-        if(successful_update)
-        {
-            // substitute waiting queue
-            waiting_plans_.clear();
-            while(i < msg->plans.size())
-            {
-                ManagedPlan computedMPP = ManagedPlan{msg->plans[i].plan.plan_index, 
-                    fulfilling_desire_, 
-                    ManagedDesire{msg->plans[i].target}, msg->plans[i].plan.items, 
-                    ManagedConditionsDNF{msg->plans[i].target.precondition}, 
-                    fulfilling_desire_.getContext()};
-                storeEnqueuePlan(computedMPP);
-                i++;
-            }
-        }
-        
-    }
-
-    return successful_update;
+    // TODO: Restore baseline-aware replanning with upstream PlanSys2 dependencies and abort semantics.
+    return false;
 }
 
 

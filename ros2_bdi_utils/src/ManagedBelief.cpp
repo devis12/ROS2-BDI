@@ -121,7 +121,7 @@ Belief ManagedBelief::toBelief() const
 Belief ManagedBelief::toFulfillmentBelief() const
 {
     Belief b = toBelief();
-    b.name = FULFILLMENT_PREFIX + name_;
+    b.name = PDDLBDIConstants::FULFILLMENT_PREFIX + name_;
 
     return b;
 }

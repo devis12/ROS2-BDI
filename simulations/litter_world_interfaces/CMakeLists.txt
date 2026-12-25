@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.5)
 project(litter_world_interfaces)
 
-# Default to C++17
-set(CMAKE_CXX_STANDARD 17)
+# Default to C++20
+set(CMAKE_CXX_STANDARD 20)
 
 # find dependencies
 find_package(ament_cmake REQUIRED)

@@ -1,5 +1,5 @@
 # ROS2-BDI
-A MAS (Multi Agent System) framework aiming to run on top of ROS2 Foxy, emulating the BDI architecture for implementing the agents' behaviour. The framework makes usage of an automated PDDL planner for computing plans in the means-end reasoning phase. Specifically it uses [PlanSys2](https://intelligentroboticslab.gsyc.urjc.es/ros2_planning_system.github.io/design/index.html).
+A MAS (Multi Agent System) framework aiming to run on top of ROS 2 Lyrical Luth, emulating the BDI architecture for implementing the agents' behaviour. The framework makes usage of an automated PDDL planner for computing plans in the means-end reasoning phase. Specifically it uses [PlanSys2](https://github.com/PlanSys2/ros2_planning_system).
 
 For **user's documentation** follow this [link](https://devis12.github.io/ROS2-BDI.github.io/).
 
@@ -12,14 +12,24 @@ I am currently in the process of integrating a new extended version consisting o
 NOTE: Just make sure to follow the tips and guidelines below and if anything might be blocking for you, post an issue and/or contact me via the email you'll find in the user docs: I am happy to give you support and assist you!
 
 ## Requirements 
-In order to compile everything, **make sure [ROS2 Foxy](https://docs.ros.org/en/foxy/index.html#) and [PlanSys2](https://intelligentroboticslab.gsyc.urjc.es/ros2_planning_system.github.io/) have been already installed and setup** (highly suggested to use [this forked version of PlanSys2](https://github.com/RTI-BDI/ros2_planning_system)). Use this [guide](https://github.com/devis12/ROS2-BDI/blob/main/ros2_psys2_setup.pdf) to walk you through this process in latest LTS Ubuntu distributions (e.g. 20.04 LTS). With other recent Ubuntu-based distributions (e.g. Mint 20+) you may encounter some issues in the installation of dependencies which can be easily overcome by specifying the option `--os="ubuntu:"` if using rosdep or installing them manually (e.g. `sudo apt install ros-foxy-popf`). 
+In order to compile everything, install [ROS 2 Lyrical Luth](https://docs.ros.org/en/lyrical/) (the current LTS release, supported through May 2031) and the [upstream PlanSys2 `lyrical-devel` branch](https://github.com/PlanSys2/ros2_planning_system/tree/lyrical-devel), following their installation instructions. This repository targets upstream PlanSys2 rather than the former RTI-BDI fork.
 
-Moreover, you'll need [Boost libraries](https://www.boost.org/) and [yaml-cpp-0.6.0](https://github.com/jbeder/yaml-cpp/releases/tag/yaml-cpp-0.6.0). It's suggested to compile both from source, even though Boost should offer a more accessible [script for the installation](https://www.boost.org/doc/libs/1_77_0/tools/build/doc/html/index.html#bbv2.installation). The documentation with the installation guide for building yaml-cpp can be found [here](https://yaml-cpp.docsforge.com/#how-to-build): it's really important to build it as a **shared library** (check the presence of the `-fPIC` option added in compilation in the CMakeLists.txt if the `BUILD_SHARED_LIBS` is set to `ON`). If you want to avoid any struggle, in Ubuntu 20.04 both can be installed via apt:
+Install the remaining system dependencies with rosdep from the ROS workspace root. Boost, yaml-cpp, and SQLite development headers are also required:
 ```
-sudo apt install libboost-dev libyaml-cpp0.6
+rosdep install --from-paths src --ignore-src -r -y
+sudo apt install libboost-dev libyaml-cpp-dev libsqlite3-dev
 ```
 
-To avoid any further unpleasant interaction, it's highly recommended to disable Groot monitoring in PlanSys2. To do that, just go under the `plansys2_executor` package and within the script of the only launch file present ("*executor_launch.py*") add the configuration `'enable_groot_monitoring': False`  to the parameters of the `executor_cmd` **Node** (approximately line 55).
+The online planning/early-abort path is not supported with upstream PlanSys2 on Lyrical. Upstream does not provide the custom early-arrest API used by this project's online planner; early-abort requests are rejected without changing the running plan.
+
+## Continuous integration
+
+The ROS 2 Lyrical CI uses the root `Dockerfile` and `ci/build_and_test.sh` to import upstream PlanSys2, install dependencies, build the workspace, and run colcon tests. To run the same check locally, use Docker:
+```
+docker build --tag ros2-bdi-lyrical-ci .
+docker run --rm --volume "$PWD:/repo:ro" ros2-bdi-lyrical-ci bash /repo/ci/build_and_test.sh
+```
+The Webots simulator runtime is excluded from this minimal CI setup; the ROS BDI packages and Webots-facing interfaces are still built. Add the Lyrical-compatible simulator dependency and integration test in a follow-up.
 
 ## Building
 
@@ -30,7 +40,7 @@ colcon build --packages-select ros2_bdi_interfaces  ros2_bdi_utils  ros2_bdi_ski
 The above command will allow you to compile just the packages of ROS2-BDI, linking all the demo launch files which you can find within `ros2_bdi_tests/launch`, so that you don't need to recompile everything after alterations to the python launch scripts.
 Remember to **source your ROS2 setup.bash**, before try to launch any executable (otherwise you won't be able to find them):
 ```
-source /opt/ros/foxy/setup.bash
+source /opt/ros/lyrical/setup.bash
 source ~/<ros2 workspace>/install/setup.bash
 ```
 
@@ -94,7 +104,7 @@ As for the case of the simpler demo above, launch files can be easily found and 
 
 ### Webots demo
 
-In order to launch and test out the webots demo, [Webots](https://www.cyberbotics.com/) needs to be installed alongside with the `webots_ros2_driver` too. You can install them via apt `sudo apt install ros-foxy-webots-ros2`. Then you can build the following packages supporting the demos which comes within this repo too.
+In order to launch and test out the webots demo, [Webots](https://www.cyberbotics.com/) and a Lyrical-compatible `webots_ros2_driver` need to be installed. Then you can build the following packages supporting the demos which comes within this repo too.
 ```
 colcon build --packages-select webots_ros2_simulations_interfaces webots_ros2_simulations ros2_bdi_on_webots --symlink-install
 ```

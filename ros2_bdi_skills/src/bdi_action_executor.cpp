@@ -93,14 +93,14 @@ rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
   BDIActionExecutor::on_activate(const rclcpp_lifecycle::State & previous_state)
   {
     //problem expert client to communicate with problem expert node of plansys2
-    problem_expert_ = std::make_shared<ProblemExpertClient>();
+    problem_expert_ = std::make_shared<ProblemExpertClient>(shared_from_this());
 
     //executor client to communicate with executor node of plansys2
-    executor_client_ = std::make_shared<ExecutorClient>();
+    executor_client_ = std::make_shared<ExecutorClient>(shared_from_this());
 
     progress_ = 0.0f;
     if(this->get_parameter(PARAM_DEBUG).as_bool())
-      RCLCPP_INFO(this->get_logger(), "Action executor controller for \"" + action_name_ + "\" ready for execution");
+      RCLCPP_INFO(this->get_logger(), "Action executor controller for \"%s\" ready for execution", action_name_.c_str());
     
     // exec_status_to_planner_publisher_->on_activate();
     
@@ -216,7 +216,7 @@ void BDIActionExecutor::do_work()
     send_feedback(progress_, feedback_string);//send feedback to plansys2 executor
 
     if(this->get_parameter(PARAM_DEBUG).as_bool())
-      RCLCPP_INFO(this->get_logger(), feedback_string);
+      RCLCPP_INFO(this->get_logger(), "%s", feedback_string.c_str());
   }
 }
 

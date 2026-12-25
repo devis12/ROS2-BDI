@@ -120,19 +120,11 @@ def build_Scheduler(namespace, agent_id, init_params):
     else:
         log_automatic_set(AUTOSUBMIT_CONTEXT_PARAM, autosubmit_context)
 
-    planning_mode = 'offline'
-    if PLANNING_MODE_PARAM in init_params:
-        planning_mode = init_params[PLANNING_MODE_PARAM] if init_params[PLANNING_MODE_PARAM] in ['offline', 'online'] else 'offline'
-
-    interval_search_ms = 500
-    if planning_mode == 'online' and SEARCH_INTERVAL_MS_PARAM in init_params and isinstance(init_params[SEARCH_INTERVAL_MS_PARAM], int):
-        interval_search_ms = init_params[SEARCH_INTERVAL_MS_PARAM]
-        interval_search_ms = interval_search_ms if interval_search_ms >= 100 else 100
-    
-    max_empty_search_intervals = 16
-    if planning_mode == 'online' and MAX_EMPTY_SEARCH_INTERVALS_PARAM in init_params and isinstance(init_params[MAX_EMPTY_SEARCH_INTERVALS_PARAM], int):
-        max_empty_search_intervals = init_params[MAX_EMPTY_SEARCH_INTERVALS_PARAM]
-        max_empty_search_intervals = max_empty_search_intervals if max_empty_search_intervals > 0 else 1
+    planning_mode = init_params.get(PLANNING_MODE_PARAM, 'offline')
+    if planning_mode != 'offline':
+        # TODO: Re-enable online mode after porting its scheduler to upstream PlanSys2.
+        raise ValueError(
+            "Only offline planning is supported with upstream PlanSys2 on ROS 2 Lyrical")
 
     return Node(
         package='ros2_bdi_core',
@@ -148,8 +140,6 @@ def build_Scheduler(namespace, agent_id, init_params):
             {AUTOSUBMIT_PREC_PARAM: autosubmit_prec},
             {AUTOSUBMIT_CONTEXT_PARAM: autosubmit_context}, 
             {PLANNING_MODE_PARAM: planning_mode},
-            {SEARCH_INTERVAL_MS_PARAM: interval_search_ms},
-            {MAX_EMPTY_SEARCH_INTERVALS_PARAM: max_empty_search_intervals},
             {DEBUG_PARAM: debug}
         ])
 

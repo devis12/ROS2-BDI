@@ -74,10 +74,10 @@ void BeliefManager::init()
     agent_id_ = this->get_parameter(PARAM_AGENT_ID).as_string();
 
     //domain expert client to communicate with domain expert node of plansys2
-    domain_expert_ = std::make_shared<DomainExpertClient>();
+    domain_expert_ = std::make_shared<DomainExpertClient>(shared_from_this());
 
     //problem expert client to communicate with problem expert node of plansys2
-    problem_expert_ = std::make_shared<ProblemExpertClient>();
+    problem_expert_ = std::make_shared<ProblemExpertClient>(shared_from_this());
 
     // last pddl problem known at the moment init (just empty string)
     last_pddl_problem_ = "";
@@ -254,16 +254,16 @@ void BeliefManager::tryInitBeliefSet()
         for(ManagedBelief initMGBelief : init_mgbeliefs)
             addBeliefSyncPDDL(initMGBelief);
         if(this->get_parameter(PARAM_DEBUG).as_bool())
-            RCLCPP_INFO(this->get_logger(), "Belief set initialization performed through " + init_bset_filepath);
+            RCLCPP_INFO(this->get_logger(), "Belief set initialization performed through %s", init_bset_filepath.c_str());
     
     }catch(const YAML::BadFile& bfile){
-        RCLCPP_ERROR(this->get_logger(), "Bad File: Belief set initialization failed because init. file " + init_bset_filepath + " hasn't been found");
+        RCLCPP_ERROR(this->get_logger(), "Bad File: Belief set initialization failed because init. file %s hasn't been found", init_bset_filepath.c_str());
     }catch(const YAML::ParserException& bpars){
-        RCLCPP_ERROR(this->get_logger(), "YAML Parser Exception: Belief set initialization failed because init. file " + init_bset_filepath + " doesn't present a valid YAML format");
+        RCLCPP_ERROR(this->get_logger(), "YAML Parser Exception: Belief set initialization failed because init. file %s doesn't present a valid YAML format", init_bset_filepath.c_str());
     }catch(const YAML::BadConversion& bconvfile){
-        RCLCPP_ERROR(this->get_logger(), "Bad Conversion: Belief set initialization failed because init. file " + init_bset_filepath + " doesn't present a valid belief array");
+        RCLCPP_ERROR(this->get_logger(), "Bad Conversion: Belief set initialization failed because init. file %s doesn't present a valid belief array", init_bset_filepath.c_str());
     }catch(const YAML::InvalidNode& invalid_node){
-        RCLCPP_ERROR(this->get_logger(), "Invalid Node: Belief set initialization failed because init. file " + init_bset_filepath + " doesn't present a valid belief array");
+        RCLCPP_ERROR(this->get_logger(), "Invalid Node: Belief set initialization failed because init. file %s doesn't present a valid belief array", init_bset_filepath.c_str());
     }
 }
 
@@ -292,7 +292,7 @@ void BeliefManager::updatedPDDLProblem(const Empty::SharedPtr msg)
             out += line + "\n";
     }
     RCLCPP_INFO(this->get_logger(), "Update pddl problem notification:\n");
-    RCLCPP_INFO(this->get_logger(), out);
+    RCLCPP_INFO(this->get_logger(), "%s", out.c_str());
     std::ofstream file;
     file.open("/home/devis/alexis.txt");
     file << pddlProblemNow;
@@ -353,11 +353,10 @@ bool BeliefManager::addOrModifyBeliefs(const vector<Belief>& beliefs, const bool
         
         if(count_bs == 0)//not found
         {
-            RCLCPP_INFO(this->get_logger(), "Adding missing belief ("+mb.pddlTypeString()+"): " + 
+            RCLCPP_INFO(this->get_logger(), "%s", ("Adding missing belief ("+mb.pddlTypeString()+"): " +
                 mb.getName() + " " + ((mb.pddlType() == Belief().INSTANCE_TYPE)? mb.type().name : mb.getParamsJoined()) +
                 ((mb.pddlType() == Belief().FUNCTION_TYPE)?
-                    " (value = " + std::to_string(mb.getValue()) +")" : "")
-                );
+                    " (value = " + std::to_string(mb.getValue()) +")" : "")).c_str());
             
             addBelief(bel);
             modified = true;//there is an alteration, notify it
@@ -580,7 +579,7 @@ bool BeliefManager::tryAddMissingInstances(const ManagedBelief& mb)
         string missing_pos_string = "";
         for(bool mp : missing_pos)
             missing_pos_string += std::to_string((int)mp) + ", ";
-        RCLCPP_INFO(this->get_logger(), "Missing: " + missing_pos_string);
+        RCLCPP_INFO(this->get_logger(), "Missing: %s", missing_pos_string.c_str());
     }
     
     
@@ -597,7 +596,7 @@ bool BeliefManager::tryAddMissingInstances(const ManagedBelief& mb)
                     ManagedBelief mb_ins = ManagedBelief::buildMBInstance(mb.getParams()[i].name, mp_type);
                     
                     if(this->get_parameter(PARAM_DEBUG).as_bool())
-                        RCLCPP_INFO(this->get_logger(), "Trying to add instance: " + mb_ins.getName() + " - " + mb_ins.type().name);
+                        RCLCPP_INFO(this->get_logger(), "Trying to add instance: %s - %s", mb_ins.getName().c_str(), mb_ins.type().name.c_str());
                     
                     if(problem_expert_->addInstance(BDIPDDLConverter::buildInstance(mb_ins)))//add instance (type found from domain expert)
                         addBelief(mb_ins);
@@ -623,7 +622,7 @@ bool BeliefManager::tryAddMissingInstances(const ManagedBelief& mb)
                     ManagedBelief mb_ins = ManagedBelief::buildMBInstance(mb.getParams()[i].name, mp_type);
                     
                     if(this->get_parameter(PARAM_DEBUG).as_bool())
-                        RCLCPP_INFO(this->get_logger(), "Trying to add instance: " + mb_ins.getName() + " - " + mb_ins.type().name);
+                        RCLCPP_INFO(this->get_logger(), "Trying to add instance: %s - %s", mb_ins.getName().c_str(), mb_ins.type().name.c_str());
                     
                     if(problem_expert_->addInstance(BDIPDDLConverter::buildInstance(mb_ins)))//add instance (type found from domain expert)
                         addBelief(mb_ins);
@@ -699,11 +698,10 @@ void BeliefManager::addBelief(const ManagedBelief& mb)
 {
     belief_set_.insert(mb);
     if(this->get_parameter(PARAM_DEBUG).as_bool())
-        RCLCPP_INFO(this->get_logger(), "Added belief ("+mb.pddlTypeString()+"): " + 
+        RCLCPP_INFO(this->get_logger(), "%s", ("Added belief ("+mb.pddlTypeString()+"): " +
             mb.getName() + " " + (mb.pddlType() == Belief().INSTANCE_TYPE? mb.type().name : mb.getParamsJoined()) + 
                 ((mb.pddlType() == Belief().FUNCTION_TYPE)?
-                " (value = " + std::to_string(mb.getValue()) +")" : "")
-            );
+                " (value = " + std::to_string(mb.getValue()) +")" : "")).c_str());
                     
 }
 
@@ -717,11 +715,10 @@ void BeliefManager::modifyBelief(const ManagedBelief& mb)
         belief_set_.erase(mb);
         belief_set_.insert(mb);
         if(this->get_parameter(PARAM_DEBUG).as_bool())
-            RCLCPP_INFO(this->get_logger(), "Modified belief ("+mb.pddlTypeString()+"): " + 
+            RCLCPP_INFO(this->get_logger(), "%s", ("Modified belief ("+mb.pddlTypeString()+"): " +
                 mb.getName() + " " + (mb.pddlType() == Belief().INSTANCE_TYPE? mb.type().name : mb.getParamsJoined()) + 
                 ((mb.pddlType() == Belief().FUNCTION_TYPE)?
-                " (value = " + std::to_string(mb.getValue()) +")" : "")
-            );
+                " (value = " + std::to_string(mb.getValue()) +")" : "")).c_str());
     }
 }
 
@@ -732,11 +729,10 @@ void BeliefManager::delBelief(const ManagedBelief& mb)
 {
     belief_set_.erase(mb);
     if(this->get_parameter(PARAM_DEBUG).as_bool())
-        RCLCPP_INFO(this->get_logger(), "Removed belief ("+mb.pddlTypeString()+"): " + 
+        RCLCPP_INFO(this->get_logger(), "%s", ("Removed belief ("+mb.pddlTypeString()+"): " +
             mb.getName() + " " + (mb.pddlType() == Belief().INSTANCE_TYPE? mb.type().name : mb.getParamsJoined()) + 
             ((mb.pddlType() == Belief().FUNCTION_TYPE)?
-                " (value = " + std::to_string(mb.getValue()) +")" : "")
-            );
+                " (value = " + std::to_string(mb.getValue()) +")" : "")).c_str());
 }
 
 int main(int argc, char ** argv)

@@ -92,11 +92,11 @@ void PlanDirector::init()
     agent_id_ = this->get_parameter(PARAM_AGENT_ID).as_string();
 
     // initializing executor client for psys2
-    executor_client_ = std::make_shared<plansys2::ExecutorClient>();
+    executor_client_ = std::make_shared<plansys2::ExecutorClient>(shared_from_this());
     // initializing domain expert client for psys2
-    domain_expert_client_ = std::make_shared<plansys2::DomainExpertClient>();
+    domain_expert_client_ = std::make_shared<plansys2::DomainExpertClient>(shared_from_this());
     // initializing problem expert client for psys2
-    problem_expert_client_ = std::make_shared<plansys2::ProblemExpertClient>();
+    problem_expert_client_ = std::make_shared<plansys2::ProblemExpertClient>(shared_from_this());
 
     rclcpp::QoS qos_reliable = rclcpp::QoS(10);
     qos_reliable.reliable();
@@ -312,7 +312,7 @@ bool PlanDirector::startPlanExecution(const ManagedPlan& mp)
             string plan_string = "";
             for(PlanItem pi : plan_to_execute.items)
                 plan_string +=  std::to_string(pi.time) + "\t" + pi.action + "\t\t" + std::to_string(pi.duration) + "\n";
-            RCLCPP_INFO(this->get_logger(), "Started new plan execution:\n" + plan_string + "\n");
+            RCLCPP_INFO(this->get_logger(), "Started new plan execution:\n%s\n", plan_string.c_str());
         }
         
     }
@@ -373,7 +373,7 @@ bool PlanDirector::validPlanRequest(const BDIPlanExecution::Request::SharedPtr r
                 if(actDA->parameters.size() != actionItems.size() - 1)
                 {
                     if(this->get_parameter(PARAM_DEBUG).as_bool())
-                        RCLCPP_INFO(this->get_logger(), "Plan request operation not valid: dur. action " + actName + " has wrong number of params");
+                        RCLCPP_INFO(this->get_logger(), "Plan request operation not valid: dur. action %s has wrong number of params", actName.c_str());
                     return false;//plan item not valid -> unexpected num of parameters wrt domain definition of durative act
                 }  
                     
@@ -384,7 +384,8 @@ bool PlanDirector::validPlanRequest(const BDIPlanExecution::Request::SharedPtr r
                     if(!paramInstanceOpt.has_value())
                     {
                         if(this->get_parameter(PARAM_DEBUG).as_bool())
-                            RCLCPP_INFO(this->get_logger(), "Plan request operation not valid: dur. action " + actName + " presents invalid instance " + actionItems[i+1]);
+                            RCLCPP_INFO(this->get_logger(), "Plan request operation not valid: dur. action %s presents invalid instance %s",
+                                actName.c_str(), actionItems[i+1].c_str());
                         
                         return false;//invalid instance
                     }  
@@ -398,8 +399,8 @@ bool PlanDirector::validPlanRequest(const BDIPlanExecution::Request::SharedPtr r
                             if(std::find(paramDA.sub_types.begin(), paramDA.sub_types.end(), paramInstance.type) == paramDA.sub_types.end())//not even in the subtype array
                             {
                                 if(this->get_parameter(PARAM_DEBUG).as_bool())
-                                    RCLCPP_INFO(this->get_logger(), "Plan request operation not valid: dur. action " + actName + " presents invalid typed instance " + actionItems[i+1] +
-                                        ": " + paramDA.type + " needed, " + paramInstance.type + " found");
+                                    RCLCPP_INFO(this->get_logger(), "Plan request operation not valid: dur. action %s presents invalid typed instance %s: %s needed, %s found",
+                                        actName.c_str(), actionItems[i+1].c_str(), paramDA.type.c_str(), paramInstance.type.c_str());
                                 
                                 return false;//instance valid, but do not respect type of the expected param for the action
                             }
@@ -427,7 +428,8 @@ void PlanDirector::handlePlanRequest(const BDIPlanExecution::Request::SharedPtr 
     }
 
     string req_action = (request->request == request->EXECUTE)? "execute" : (request->request == request->ABORT)? "abort" : "early_abort";
-    RCLCPP_INFO(this->get_logger(), "Received request to " + req_action + " plan " + std::to_string(request->plan.psys2_plan.plan_index) + " fulfilling desire \"" + request->plan.target.name + "\"");
+    RCLCPP_INFO(this->get_logger(), "Received request to %s plan %d fulfilling desire \"%s\"", req_action.c_str(),
+        request->plan.plan_index, request->plan.target.name.c_str());
     ManagedDesire mdPlan = ManagedDesire{request->plan.target};
     ManagedConditionsDNF mdPlanPrecondition = ManagedConditionsDNF{request->plan.precondition};
     ManagedConditionsDNF mdPlanContext = ManagedConditionsDNF{request->plan.context};
@@ -435,7 +437,7 @@ void PlanDirector::handlePlanRequest(const BDIPlanExecution::Request::SharedPtr 
     if(request->request == request->ABORT && state_ == EXECUTING)// plan requested to be aborted it's in execution
     {
         //when aborting do not check preconditions and/or context... plan executed considered equivalent regardless of that
-        ManagedPlan mp_abort = ManagedPlan{request->plan.psys2_plan.plan_index, mdPlan, request->plan.psys2_plan.items};
+        ManagedPlan mp_abort = ManagedPlan{request->plan.plan_index, mdPlan, request->plan.psys2_plan.items};
 
         if(current_plan_ == mp_abort)//request to abort plan which is currently in execution
         {
@@ -443,13 +445,16 @@ void PlanDirector::handlePlanRequest(const BDIPlanExecution::Request::SharedPtr 
             done = executingNoPlan();
         }
     }
-    else if(request->request == request->EARLY_ABORT && state_ == EXECUTING)// plan requested to be aborted it's in execution
+    else if(request->request == request->EARLY_ABORT && state_ == EXECUTING)
     {
-        done = executor_client_->early_arrest_request(request->plan.psys2_plan);
+        // TODO: Add early-abort support when upstream PlanSys2 offers equivalent semantics.
+        RCLCPP_WARN(
+            this->get_logger(),
+            "Early-abort requests are unsupported with upstream PlanSys2; the running plan was not changed");
     }
     else if(request->request == request->EXECUTE && state_ == READY)//no plan currently in exec
     {
-        ManagedPlan requestedPlan = ManagedPlan{request->plan.psys2_plan.plan_index, mdPlan, request->plan.psys2_plan.items, mdPlanPrecondition, mdPlanContext};
+        ManagedPlan requestedPlan = ManagedPlan{request->plan.plan_index, mdPlan, request->plan.psys2_plan.items, mdPlanPrecondition, mdPlanContext};
         // verify precondition before actually trying triggering executor
         if(requestedPlan.getPrecondition().isSatisfied(belief_set_)) // check again user defined precondition just for first subplan
         {
@@ -528,7 +533,7 @@ void PlanDirector::checkPlanExecution()
         if(this->get_parameter(PARAM_DEBUG).as_bool()){
             string result_s =   ((planExecutionInfo.status == planExecutionInfo.SUCCESSFUL)?
                 "executed successfully" : "aborted");
-            RCLCPP_INFO(this->get_logger(), "Plan " + result_s + ": READY to execute new plan now\n");    
+            RCLCPP_INFO(this->get_logger(), "Plan %s: READY to execute new plan now\n", result_s.c_str());
         }
     }else{
         //STILL running...
@@ -644,13 +649,15 @@ BDIPlanExecutionInfo PlanDirector::getPlanExecutionInfo(const ExecutorClient::Ex
 int16_t PlanDirector::getPlanExecutionStatus()
 {
     int16_t result = BDIPlanExecutionInfo().RUNNING;
-    if (!executor_client_->execute_and_check_plan() && executor_client_->getResult()) //plan stopped
-    {      
-        if(executor_client_->getResult().value().success)//successful  run
-            result = BDIPlanExecutionInfo().SUCCESSFUL;
-        
-        else //plan aborted
-            result = BDIPlanExecutionInfo().ABORT;
+    if (!executor_client_->execute_and_check_plan()) {
+        const auto execution_result = executor_client_->getResult();
+        if (execution_result) {
+            if (execution_result->result == ExecutorClient::ExecutePlan::Result::SUCCESS) {
+                result = BDIPlanExecutionInfo().SUCCESSFUL;
+            } else {
+                result = BDIPlanExecutionInfo().ABORT;
+            }
+        }
     }   
     return result;
 }

@@ -66,11 +66,11 @@ CheckBeliefResult CommunicationsClient::checkBeliefRequest(const string& agent_r
     }
     catch(const rclcpp::exceptions::RCLError& rclerr)
     {
-        RCLCPP_ERROR(node_->get_logger(), rclerr.what());
+        RCLCPP_ERROR(node_->get_logger(), "%s", rclerr.what());
     }
     catch(const std::exception &e)
     {
-        RCLCPP_ERROR(node_->get_logger(), "Response error in " + serviceName);
+        RCLCPP_ERROR(node_->get_logger(), "Response error in %s", serviceName.c_str());
     }
 
     return res;
@@ -115,11 +115,11 @@ UpdBeliefResult CommunicationsClient::updBeliefRequest(const string& agent_ref, 
     }
     catch(const rclcpp::exceptions::RCLError& rclerr)
     {
-        RCLCPP_ERROR(node_->get_logger(), rclerr.what());
+        RCLCPP_ERROR(node_->get_logger(), "%s", rclerr.what());
     }
     catch(const std::exception &e)
     {
-        RCLCPP_ERROR(node_->get_logger(), "Response error in " + serviceName);
+        RCLCPP_ERROR(node_->get_logger(), "Response error in %s", serviceName.c_str());
     }
 
     return res;
@@ -159,11 +159,11 @@ CheckDesireResult CommunicationsClient::checkDesireRequest(const string& agent_r
     }
     catch(const rclcpp::exceptions::RCLError& rclerr)
     {
-        RCLCPP_ERROR(node_->get_logger(), rclerr.what());
+        RCLCPP_ERROR(node_->get_logger(), "%s", rclerr.what());
     }
     catch(const std::exception &e)
     {
-        RCLCPP_ERROR(node_->get_logger(), "Response error in " + serviceName);
+        RCLCPP_ERROR(node_->get_logger(), "Response error in %s", serviceName.c_str());
     }
     
     return res;
@@ -208,11 +208,11 @@ UpdDesireResult CommunicationsClient::updDesireRequest(const string& agent_ref, 
     }
     catch(const rclcpp::exceptions::RCLError& rclerr)
     {
-        RCLCPP_ERROR(node_->get_logger(), rclerr.what());
+        RCLCPP_ERROR(node_->get_logger(), "%s", rclerr.what());
     }
     catch(const std::exception &e)
     {
-        RCLCPP_ERROR(node_->get_logger(), "Response error in " + serviceName);
+        RCLCPP_ERROR(node_->get_logger(), "Response error in %s", serviceName.c_str());
     }
 
     return res;

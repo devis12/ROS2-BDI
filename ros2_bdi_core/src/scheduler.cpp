@@ -98,12 +98,12 @@ void Scheduler::init()
     agent_id_ = this->get_parameter(PARAM_AGENT_ID).as_string();
 
     // initializing domain expert
-    domain_expert_ = std::make_shared<plansys2::DomainExpertClient>();
+    domain_expert_ = std::make_shared<plansys2::DomainExpertClient>(shared_from_this());
     // initializing problem expert
-    problem_expert_ = std::make_shared<plansys2::ProblemExpertClient>();
+    problem_expert_ = std::make_shared<plansys2::ProblemExpertClient>(shared_from_this());
 
     // initializing planner client
-    planner_client_ = std::make_shared<plansys2::PlannerClient>();
+    planner_client_ = std::make_shared<plansys2::PlannerClient>(shared_from_this());
 
     // Declare empty desire set
     desire_set_ = set<ManagedDesire>();
@@ -328,16 +328,16 @@ void Scheduler::tryInitDesireSet()
             if(initMGDesire.getValue().size() > 0)
                     addDesire(initMGDesire);
         if(this->get_parameter(PARAM_DEBUG).as_bool())
-            RCLCPP_INFO(this->get_logger(), "Desire set initialization performed through " + init_dset_filepath);
+            RCLCPP_INFO(this->get_logger(), "Desire set initialization performed through %s", init_dset_filepath.c_str());
     
     }catch(const YAML::BadFile& bfile){
-        RCLCPP_ERROR(this->get_logger(), "Bad File: Desire set initialization failed because init. file " + init_dset_filepath + " hasn't been found");
+        RCLCPP_ERROR(this->get_logger(), "Bad File: Desire set initialization failed because init. file %s hasn't been found", init_dset_filepath.c_str());
     }catch(const YAML::ParserException& bpars){
-        RCLCPP_ERROR(this->get_logger(), "YAML Parser Exception: Desire set initialization failed because init. file " + init_dset_filepath + " doesn't present a valid YAML format");
+        RCLCPP_ERROR(this->get_logger(), "YAML Parser Exception: Desire set initialization failed because init. file %s doesn't present a valid YAML format", init_dset_filepath.c_str());
     }catch(const YAML::BadConversion& bconvfile){
-        RCLCPP_ERROR(this->get_logger(), "Bad Conversion: Desire set initialization failed because init. file " + init_dset_filepath + " doesn't present a valid desire array");
+        RCLCPP_ERROR(this->get_logger(), "Bad Conversion: Desire set initialization failed because init. file %s doesn't present a valid desire array", init_dset_filepath.c_str());
     }catch(const YAML::InvalidNode& invalid_node){
-        RCLCPP_ERROR(this->get_logger(), "Invalid Node: Desire set initialization failed because init. file " + init_dset_filepath + " doesn't present a valid desire array");
+        RCLCPP_ERROR(this->get_logger(), "Invalid Node: Desire set initialization failed because init. file %s doesn't present a valid desire array", init_dset_filepath.c_str());
     }   
 }
 
@@ -412,8 +412,8 @@ bool Scheduler::launchPlanExecution(const BDIManaged::ManagedPlan& selectedPlan)
 
     if(this->get_parameter(PARAM_DEBUG).as_bool())
     {
-        if(triggered) RCLCPP_INFO(this->get_logger(), "Triggered new plan execution fulfilling desire \"" + current_plan_.getPlanTarget().getName() + "\" success");
-        else RCLCPP_INFO(this->get_logger(), "Triggered new plan execution fulfilling desire \"" + selectedPlan.getPlanTarget().getName() + "\" failed");
+        if(triggered) RCLCPP_INFO(this->get_logger(), "Triggered new plan execution fulfilling desire \"%s\" success", current_plan_.getPlanTarget().getName().c_str());
+        else RCLCPP_INFO(this->get_logger(), "Triggered new plan execution fulfilling desire \"%s\" failed", selectedPlan.getPlanTarget().getName().c_str());
     }
 
     return triggered;
@@ -429,7 +429,7 @@ bool Scheduler::abortCurrentPlanExecution()
     if(aborted)
     {
         if(this->get_parameter(PARAM_DEBUG).as_bool())
-            RCLCPP_INFO(this->get_logger(), "Aborted plan execution fulfilling desire \"%s\"", current_plan_.getFinalTarget().getName());
+            RCLCPP_INFO(this->get_logger(), "Aborted plan execution fulfilling desire \"%s\"", current_plan_.getFinalTarget().getName().c_str());
         
         publishTargetGoalInfo(DEL_GOAL_BELIEFS);//goal disactivated -> upd belief set
         current_plan_ = BDIManaged::ManagedPlan{}; //no plan in execution
@@ -457,8 +457,8 @@ bool Scheduler::tryTriggerPlanExecution(const ManagedPlan& selectedPlan)
     {
         //before triggering new plan, abort the one currently in exec
         if(this->get_parameter(PARAM_DEBUG).as_bool())
-                RCLCPP_INFO(this->get_logger(), "Ready to abort plan for desire \"" + current_plan_.getPlanTarget().getName() + "\"" + 
-                            " in order to trigger plan execution for desire \"" + selectedPlan.getPlanTarget().getName() + "\"");
+                RCLCPP_INFO(this->get_logger(), "Ready to abort plan for desire \"%s\" in order to trigger plan execution for desire \"%s\"",
+                    current_plan_.getPlanTarget().getName().c_str(), selectedPlan.getPlanTarget().getName().c_str());
             
         //trigger plan abortion
         if(!abortCurrentPlanExecution())

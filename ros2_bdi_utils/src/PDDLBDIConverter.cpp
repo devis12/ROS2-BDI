@@ -234,11 +234,7 @@ namespace PDDLBDIConverter
       bdiActionExecutionInfo.args.push_back(plan_item_elems[i]);
 
     bdiActionExecutionInfo.wait_action_indexes = std::vector<short int>();
-    if(psys2_action_feed_opt.has_value())
-    {
-      for(auto waitAction : psys2_action_feed.waiting_actions)
-        bdiActionExecutionInfo.wait_action_indexes.push_back(getActionIndex(current_plan_body, waitAction));
-    }
+    // TODO: Restore dependency indexes when PlanSys2 exposes per-action wait dependencies.
 
     if(psys2_action_feed_opt.has_value() && first_ts_plan_sec >= 0 && psys2_action_feed.status != psys2_action_feed.NOT_EXECUTED)
     {

@@ -89,7 +89,7 @@ protected:
           for(auto arg : getArguments())
               argsJoin+= " " + arg;
       std::string fullName = get_action_name() + argsJoin;
-      std::string timex1000 = std::to_string(static_cast<int>(get_planned_start_time() * 1000)); 
+      std::string timex1000 = std::to_string(static_cast<int>(get_start_time().seconds() * 1000));
       return "(" + fullName + ")" + ":" + timex1000;
     }
 
@@ -140,7 +140,7 @@ protected:
       // communicateExecStatus(javaff_interfaces::msg::ActionExecutionStatus().SUCCESS);
 
       if(this->get_parameter(PARAM_DEBUG).as_bool())
-        RCLCPP_INFO(this->get_logger(), "Action execution success: " + success_log);
+        RCLCPP_INFO(this->get_logger(), "Action execution success: %s", success_log.c_str());
       finish(true, 1.0, action_name_ + " successful execution" + ((success_log == "")? ": action performed" : ": " + success_log));
     }
 
@@ -155,7 +155,7 @@ protected:
     {
       // communicateExecStatus(javaff_interfaces::msg::ActionExecutionStatus().FAILURE);
       if(this->get_parameter(PARAM_DEBUG).as_bool())
-        RCLCPP_ERROR(this->get_logger(), "Action execution failed: " + err_log);
+        RCLCPP_ERROR(this->get_logger(), "Action execution failed: %s", err_log.c_str());
       finish(false, progress_, action_name_ + " failed execution" + ((err_log == "")? ": generic error" : ": " + err_log));
     }
 

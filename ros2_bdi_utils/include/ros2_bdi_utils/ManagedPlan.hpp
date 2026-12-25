@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <iostream>
+#include <optional>
 
 #include "plansys2_planner/PlannerClient.hpp"
 #include "ros2_bdi_interfaces/msg/bdi_plan.hpp"

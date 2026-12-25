@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.5)
 project(ros2_bdi_skills)
 
-# Default to C++17
-set(CMAKE_CXX_STANDARD 17)
+# Default to C++20
+set(CMAKE_CXX_STANDARD 20)
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_auto REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(plansys2_executor REQUIRED)
 find_package(ros2_bdi_interfaces REQUIRED)
@@ -22,11 +23,10 @@ set(SKILLS-SOURCES
 )
 
 add_library(${PROJECT_NAME} SHARED ${SKILLS-SOURCES})
-ament_target_dependencies(${PROJECT_NAME} 
-  rclcpp 
-  ros2_bdi_interfaces 
-  ros2_bdi_utils 
-  ros2_bdi_core 
+ament_auto_depend_on_packages(${PROJECT_NAME} PACKAGES rclcpp
+  ros2_bdi_interfaces
+  ros2_bdi_utils
+  ros2_bdi_core
   plansys2_executor
   # javaff_interfaces
 )

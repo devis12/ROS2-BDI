@@ -8,6 +8,7 @@
   <license>License declaration of package ros2_bdi_skills</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_auto</buildtool_depend>
 
   <depend>rclcpp</depend>
   <depend>plansys2_executor</depend>
