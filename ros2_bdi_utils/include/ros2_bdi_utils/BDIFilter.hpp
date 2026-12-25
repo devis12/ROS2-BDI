@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <set>
+#include <optional>
 
 #include "ros2_bdi_interfaces/msg/belief.hpp"
 #include "ros2_bdi_interfaces/msg/desire.hpp"

@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <optional>
 
 #include "plansys2_problem_expert/ProblemExpertClient.hpp"
 

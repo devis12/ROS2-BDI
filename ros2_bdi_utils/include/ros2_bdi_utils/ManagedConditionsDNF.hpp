@@ -6,6 +6,7 @@
 #include <set>
 #include <map>
 #include <iostream>
+#include <optional>
 
 #include "ros2_bdi_interfaces/msg/conditions_conjunction.hpp"
 #include "ros2_bdi_interfaces/msg/conditions_dnf.hpp"
