@@ -5,7 +5,8 @@ project(ros2_bdi_on_litter_world)
 set(CMAKE_CXX_STANDARD 20)
 
 # find dependencies
-find_package(ament_cmake REQUIRED) 
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_auto REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(litter_world_interfaces REQUIRED)
@@ -40,8 +41,7 @@ set(bdi_sensor_dep
 )
 
 add_library(${PROJECT_NAME} SHARED ${CORE-LIB-SOURCES})
-ament_target_dependencies(${PROJECT_NAME} 
-  ${bdi_act_client_dep}
+ament_auto_depend_on_packages(${PROJECT_NAME} PACKAGES ${bdi_act_client_dep}
   litter_world_interfaces
 )
 
@@ -54,28 +54,28 @@ ament_export_libraries(${PROJECT_NAME})
 ament_export_dependencies(${dependencies})
 
 add_executable(move src/litter_world/recycling_agent/actions/move.cpp)
-ament_target_dependencies(move ${bdi_act_client_dep} litter_world_interfaces)
+ament_auto_depend_on_packages(move PACKAGES ${bdi_act_client_dep} litter_world_interfaces)
 
 add_executable(litter_pickup src/litter_world/recycling_agent/actions/litter_pickup.cpp)
-ament_target_dependencies(litter_pickup ${bdi_act_client_dep} litter_world_interfaces)
+ament_auto_depend_on_packages(litter_pickup PACKAGES ${bdi_act_client_dep} litter_world_interfaces)
 
 add_executable(recycle_paper src/litter_world/recycling_agent/actions/recycle_paper.cpp)
-ament_target_dependencies(recycle_paper ${bdi_act_client_dep} litter_world_interfaces)
+ament_auto_depend_on_packages(recycle_paper PACKAGES ${bdi_act_client_dep} litter_world_interfaces)
 target_link_libraries(recycle_paper
     ${PROJECT_NAME}
 )
 
 add_executable(recycle_plastic src/litter_world/recycling_agent/actions/recycle_plastic.cpp)
-ament_target_dependencies(recycle_plastic ${bdi_act_client_dep} litter_world_interfaces)
+ament_auto_depend_on_packages(recycle_plastic PACKAGES ${bdi_act_client_dep} litter_world_interfaces)
 target_link_libraries(recycle_plastic
     ${PROJECT_NAME}
 )
 
 add_executable(load_map_sensor src/litter_world/recycling_agent/sensors/load_map_sensor.cpp)
-ament_target_dependencies(load_map_sensor ${bdi_sensor_dep} litter_world_interfaces)
+ament_auto_depend_on_packages(load_map_sensor PACKAGES ${bdi_sensor_dep} litter_world_interfaces)
 
 add_executable(agent_area_sensor src/litter_world/recycling_agent/sensors/agent_area_sensor.cpp)
-ament_target_dependencies(agent_area_sensor ${bdi_sensor_dep} litter_world_interfaces)
+ament_auto_depend_on_packages(agent_area_sensor PACKAGES ${bdi_sensor_dep} litter_world_interfaces)
 
 install(TARGETS
   move
@@ -85,7 +85,7 @@ install(TARGETS
 
   load_map_sensor
   agent_area_sensor
-  
+
   DESTINATION lib/${PROJECT_NAME}
 )
 
