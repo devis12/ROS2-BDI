@@ -89,7 +89,7 @@ protected:
           for(auto arg : getArguments())
               argsJoin+= " " + arg;
       std::string fullName = get_action_name() + argsJoin;
-      std::string timex1000 = std::to_string(static_cast<int>(get_planned_start_time() * 1000)); 
+      std::string timex1000 = std::to_string(static_cast<int>(get_start_time().seconds() * 1000));
       return "(" + fullName + ")" + ":" + timex1000;
     }
 
