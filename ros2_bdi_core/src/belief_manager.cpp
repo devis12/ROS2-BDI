@@ -292,7 +292,7 @@ void BeliefManager::updatedPDDLProblem(const Empty::SharedPtr msg)
             out += line + "\n";
     }
     RCLCPP_INFO(this->get_logger(), "Update pddl problem notification:\n");
-    RCLCPP_INFO(this->get_logger(), out);
+    RCLCPP_INFO(this->get_logger(), "%s", out.c_str());
     std::ofstream file;
     file.open("/home/devis/alexis.txt");
     file << pddlProblemNow;

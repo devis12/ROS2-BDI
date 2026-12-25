@@ -216,7 +216,7 @@ void BDIActionExecutor::do_work()
     send_feedback(progress_, feedback_string);//send feedback to plansys2 executor
 
     if(this->get_parameter(PARAM_DEBUG).as_bool())
-      RCLCPP_INFO(this->get_logger(), feedback_string);
+      RCLCPP_INFO(this->get_logger(), "%s", feedback_string.c_str());
   }
 }
 
