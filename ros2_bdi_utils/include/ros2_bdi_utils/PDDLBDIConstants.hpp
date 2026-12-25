@@ -8,6 +8,7 @@ namespace PDDLBDIConstants
     inline std::string INSTANCE_TYPE  {"INSTANCE"};
     inline std::string FUNCTION_TYPE  {"FUNCTION"};
     inline std::string PREDICATE_TYPE { "PREDICATE" };
+    inline std::string FULFILLMENT_PREFIX {"f_"};
     
 }  // namespace Constants
 
