@@ -179,8 +179,8 @@ void MARequestHandler::init()
       acceptingDesiresMsg +=  (((i+1)==acceptingDesiresGroups.size()) ? "" : ", ");
     }
 
-  RCLCPP_INFO(this->get_logger(), "Multi-Agent Request Handler node initialized:\n" + 
-      acceptingBeliefsMsg + ";\n" + acceptingDesiresMsg);
+  RCLCPP_INFO(this->get_logger(), "Multi-Agent Request Handler node initialized:\n%s;\n%s",
+      acceptingBeliefsMsg.c_str(), acceptingDesiresMsg.c_str());
   
   
   do_work_timer_ = this->create_wall_timer(
